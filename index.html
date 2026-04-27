@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Storage Cleaner Pro</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="preload" href="https://i.postimg.cc/zfPB7snH/Chat-GPT-Image-22-zovt-2025-r-17-46-10-removebg-preview.png" as="image">
+    <link rel="preload" href="https://i.postimg.cc/5N5XJFSq/istockphoto-947309178-612x612-removebg-preview.png" as="image">
+    <link rel="preload" href="https://i.postimg.cc/d1jjGmt0/Chat-GPT-Image-9-2025-20-21-52.png" as="image">
+    <style>
+        :root {
+            --bg-color: #0b0f19;
+            --glass-bg: rgba(255, 255, 255, 0.03);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --text-color: #ffffff;
+            --progress-red: #ff3366;
+            --progress-orange: #ff9933;
+            --progress-green: #00e676;
+            
+            /* Category Colors */
+            --cat-apps: #ff3366;
+            --cat-photos: #0ea5e9;
+            --cat-media: #a855f7;
+            --cat-system: #64748b;
+            
+            --font-family: 'Inter', system-ui, sans-serif;
+            --transition-speed: 300ms;
+            --progress-width: 300px;
+        }
+
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html, body {
+            height: 100%;
+            width: 100%;
+        }
+
+        body {
+            font-family: var(--font-family);
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: grid;
+            place-items: center;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Animated Ambient Background */
+        .ambient-bg {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            overflow: hidden;
+            z-index: -1;
+            background: radial-gradient(circle at top right, #1f1b4a, transparent 40%),
+                        radial-gradient(circle at bottom left, #0f2c3d, transparent 40%);
+        }
+
+        .ambient-bg::before, .ambient-bg::after {
+            content: '';
+            position: absolute;
+            width: 400px; height: 400px;
+            border-radius: 50%;
+            filter: blur(100px);
+            opacity: 0.5;
+            animation: floatOrb 15s infinite alternate ease-in-out;
+        }
+
+        .ambient-bg::before { background: #a855f7; top: -100px; left: -100px; }
+        .ambient-bg::after { background: #0ea5e9; bottom: -100px; right: -100px; animation-delay: -5s; }
+
+        @keyframes floatOrb {
+            0 { transform: translate(0, 0) scale(1); }
+            100 { transform: translate(100px, 100px) scale(1.2); }
+        }
+
+        main {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            max-width: 440px;
+            padding: 2.5rem;
+            position: relative;
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 32px;
+            box-shadow: 0 30px 60px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+            z-index: 10;
+        }
+
+        .title {
+            font-size: 2.5rem;
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            margin-bottom: 1.5rem;
+            background: linear-gradient(135deg, #ffffff 0%, #a5a5b5 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 4px 12px rgba(255,255,255,0.1));
+            text-align: center;
+        }
+
+        /* --- New iPhone Style Storage Bar --- */
+        .storage-info {
+            width: 100%;
+            margin-bottom: 4rem; /* Spacing for the broom below */
+        }
+
+        .storage-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.75rem;
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        .storage-header span:last-child {
+            color: var(--progress-green);
+            text-shadow: 0 0 10px rgba(0, 230, 118, 0.4);
+        }
+
+        .storage-bar-multi {
+            width: 100%;
+            height: 14px;
+            background: rgba(255,255,255,0.08);
+            border-radius: 7px;
+            display: flex;
+            gap: 2px; /* Small gaps like iOS */
+            overflow: hidden;
+            margin-bottom: 1.25rem;
+            box-shadow: inset 0 2px 5px rgba(0,0,0,0.5);
+        }
+
+        .storage-segment {
+            height: 100%;
+            position: relative;
+            box-shadow: inset 0 2px 4px rgba(255,255,255,0.2);
+            /* Width controlled by JS */
+        }
+
+        .storage-legend {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            row-gap: 8px;
+            column-gap: 10px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.85rem;
+            color: #d1d5db;
+        }
+
+        .legend-left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .legend-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            box-shadow: 0 0 5px currentColor;
+        }
+
+        .legend-val {
+            font-weight: 700;
+            color: #ffffff;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* --- Cleaning Progress Bar --- */
+        .progress-container {
+            width: 100%;
+            position: relative;
+            text-align: center;
+        }
+        
+        .broom-container {
+            position: absolute;
+            top: -85px;
+            left: 0;
+            width: 130px;
+            height: 130px;
+            opacity: 0;
+            transition: opacity var(--transition-speed) ease-in-out;
+            will-change: transform;
+            pointer-events: none;
+            z-index: 20;
+            filter: drop-shadow(0 15px 15px rgba(0,0,0,0.4));
+        }
+        
+        .broom-container.sweeping {
+            animation: sweep-and-flip 2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+        }
+        
+        @keyframes sweep-and-flip {
+            0% { transform: translateX(-15px) translateY(-10px) rotateY(0deg) rotateZ(-5deg); }
+            45% { transform: translateX(calc(var(--progress-width) - 115px)) translateY(-10px) rotateY(0deg) rotateZ(5deg); }
+            50% { transform: translateX(calc(var(--progress-width) - 115px)) translateY(-10px) rotateY(180deg) rotateZ(-5deg); }
+            95% { transform: translateX(-15px) translateY(-10px) rotateY(180deg) rotateZ(5deg); }
+            100% { transform: translateX(-15px) translateY(-10px) rotateY(0deg) rotateZ(-5deg); }
+        }
+
+        .broom-container img { width: 100%; height: auto; }
+
+        .progress-bar {
+            width: 100%;
+            height: 20px;
+            background-color: rgba(0, 0, 0, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            position: relative;
+            box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.5);
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            width: 100%;
+            background-color: var(--progress-red);
+            border-radius: 10px;
+            transition: width 100ms linear, background-color var(--transition-speed) ease-in-out;
+            transform-origin: left;
+            position: relative;
+            box-shadow: 0 0 15px var(--glow-color, var(--progress-red));
+        }
+        
+        .progress-bar-fill::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            border-radius: 10px;
+            background: linear-gradient(to bottom, rgba(255,255,255,0.4) 0%, rgba(255,255,255,0) 100%);
+            opacity: 0.5;
+        }
+        
+        .progress-bar-fill.idle {
+            animation: idlePulse 2s infinite alternate ease-in-out;
+        }
+
+        @keyframes idlePulse {
+            0% { box-shadow: 0 0 8px var(--glow-color, var(--progress-red)); }
+            100% { box-shadow: 0 0 20px var(--glow-color, var(--progress-red)), 0 0 5px white; }
+        }
+        
+        .progress-label {
+            margin-top: 0.75rem;
+            font-size: 1.25rem;
+            font-weight: 700;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.5);
+            font-variant-numeric: tabular-nums;
+            color: #a5a5b5;
+        }
+
+        /* --- Icons --- */
+        .icon-container {
+            position: relative;
+            width: 160px;
+            height: 160px;
+            margin: 1.5rem 0 2.5rem 0;
+            z-index: 10;
+            perspective: 1000px;
+        }
+
+        .flipper {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+            transform-style: preserve-3d;
+        }
+
+        .icon-container.flipped .flipper { transform: rotateY(180deg); }
+
+        .front, .back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .back { transform: rotateY(180deg); }
+
+        .icon-container img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            filter: drop-shadow(0 20px 25px rgba(0, 0, 0, 0.4));
+        }
+        
+        .trash-can { transform-origin: bottom center; }
+
+        .trash-can.hover-active {
+            animation: hoverBob 3s infinite ease-in-out;
+        }
+        
+        @keyframes hoverBob {
+             0%, 100% { transform: translateY(0); filter: drop-shadow(0 20px 25px rgba(0, 0, 0, 0.4)); }
+             50% { transform: translateY(-10px); filter: drop-shadow(0 30px 30px rgba(0, 0, 0, 0.3)); }
+        }
+
+        @keyframes trashBounce {
+            0%, 100% { transform: scale(1) translateY(0); }
+            50% { transform: scale(1.08) translateY(-5px); }
+        }
+        
+        .trash-can.bounce {
+            animation: trashBounce 200ms cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        /* --- Action Button --- */
+        .clean-button {
+            width: 100%;
+            height: 60px;
+            border: none;
+            border-radius: 30px;
+            background: linear-gradient(135deg, #6366f1, #a855f7, #ec4899);
+            background-size: 200% 200%;
+            color: #ffffff;
+            font-size: 1.25rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            font-family: var(--font-family);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2), inset 0 1px 1px rgba(255,255,255,0.2);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .clean-button::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(135deg, rgba(255,255,255,0.2) 0%, rgba(255,255,255,0) 100%);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .clean-button:hover:not(:disabled) {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 25px rgba(0, 0, 0, 0.3), 0 0 20px rgba(168, 85, 247, 0.4);
+            background-position: 100% 100%;
+        }
+
+        .clean-button:hover:not(:disabled)::before { opacity: 1; }
+        
+        .clean-button:active:not(:disabled) {
+            transform: translateY(1px);
+            box-shadow: 0 5px 10px rgba(0,0,0,0.2);
+        }
+        
+        .clean-button:disabled {
+            cursor: not-allowed;
+            background: #2a2d3e;
+            color: #6b7280;
+            box-shadow: none;
+            transform: none;
+        }
+        
+        /* --- Particles --- */
+        .particle-container {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+            overflow: hidden;
+            z-index: 100;
+        }
+        
+        .particle {
+            position: absolute;
+            font-size: 2rem;
+            user-select: none;
+            will-change: transform, opacity;
+            transition: opacity 250ms ease-out;
+            filter: drop-shadow(0 5px 10px rgba(0,0,0,0.5));
+        }
+
+        @media (max-width: 480px) {
+            main { border-radius: 0; border: none; height: 100%; padding: 2rem 1.5rem; justify-content: center; }
+            .storage-legend { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="ambient-bg"></div>
+    <div class="particle-container" id="particleContainer"></div>
+
+    <main>
+        <h1 class="title">Storage</h1>
+        
+        <!-- iPhone Style Storage Breakdown -->
+        <div class="storage-info">
+            <div class="storage-header">
+                <span></span>
+                <span id="totalFreeText">14.0 GB</span>
+            </div>
+            
+            <div class="storage-bar-multi">
+                <div class="storage-segment" id="seg-apps" style="background: var(--cat-apps); width: 0%;"></div>
+                <div class="storage-segment" id="seg-photos" style="background: var(--cat-photos); width: 0%;"></div>
+                <div class="storage-segment" id="seg-media" style="background: var(--cat-media); width: 0%;"></div>
+                <div class="storage-segment" id="seg-system" style="background: var(--cat-system); width: 0%;"></div>
+            </div>
+
+            <div class="storage-legend">
+                <div class="legend-item">
+                    <div class="legend-left"><div class="legend-dot" style="color: var(--cat-apps); background: currentColor;"></div> Apps</div>
+                    <span class="legend-val" id="val-apps">0 GB</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-left"><div class="legend-dot" style="color: var(--cat-photos); background: currentColor;"></div> Photos</div>
+                    <span class="legend-val" id="val-photos">0 GB</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-left"><div class="legend-dot" style="color: var(--cat-media); background: currentColor;"></div> Media</div>
+                    <span class="legend-val" id="val-media">0 GB</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-left"><div class="legend-dot" style="color: var(--cat-system); background: currentColor;"></div> System</div>
+                    <span class="legend-val" id="val-system">0 GB</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Cleaning Execution Area -->
+        <div class="progress-container">
+            <div class="broom-container" id="broom">
+                <img src="https://i.postimg.cc/5N5XJFSq/istockphoto-947309178-612x612-removebg-preview.png" alt="broom sweeping">
+            </div>
+            <div id="progressBar" class="progress-bar" role="progressbar" aria-valuenow="100" aria-valuemin="0" aria-valuemax="100">
+                <div id="progressBarFill" class="progress-bar-fill idle"></div>
+            </div>
+            <p id="progressLabel" class="progress-label">Junk: 100</p>
+        </div>
+
+        <div class="icon-container" id="iconContainer">
+            <div class="flipper" id="iconFlipper">
+                <div class="front">
+                    <img src="https://i.postimg.cc/zfPB7snH/Chat-GPT-Image-22-zovt-2025-r-17-46-10-removebg-preview.png" alt="trash can" id="trashCanIcon" class="trash-can hover-active">
+                </div>
+                <div class="back">
+                    <img src="https://i.postimg.cc/d1jjGmt0/Chat-GPT-Image-9-2025-20-21-52.png" alt="completed checkmark" id="checkmarkIcon">
+                </div>
+            </div>
+        </div>
+        
+        <button id="cleanButton" class="clean-button" aria-label="Clean storage">Clean Junk</button>
+    </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const cleanButton = document.getElementById('cleanButton');
+            const progressBar = document.getElementById('progressBar');
+            const progressBarFill = document.getElementById('progressBarFill');
+            const progressLabel = document.getElementById('progressLabel');
+            const trashCanIcon = document.getElementById('trashCanIcon');
+            const iconContainer = document.getElementById('iconContainer');
+            const broom = document.getElementById('broom');
+            const particleContainer = document.getElementById('particleContainer');
+
+            // iPhone Storage Data Simulation
+            const TOTAL_STORAGE = 128; // GB
+            const storageCategories = [
+                { id: 'apps', start: 48, end: 32 },     // -16 GB
+                { id: 'photos', start: 35, end: 25 },   // -10 GB
+                { id: 'media', start: 18, end: 5 },     // -13 GB
+                { id: 'system', start: 13, end: 13 }    // -0 GB (System doesn't clear)
+            ];
+
+            const EMOJIS = ['📄', '📁', '🗑️', '🦠', '😈', '🎵', '🎞️', '📦'];
+            const CLEAN_DURATION = 4000; 
+            const PARTICLE_SPAWN_RATE = 70;
+            const MAX_PARTICLES = 50;
+            const GRAVITY = 0.25;
+
+            let isCleaning = false;
+            let isComplete = false;
+            let progressAnimationId;
+            let physicsAnimationId;
+            let particles = [];
+            let lastSpawnTime = 0;
+            
+            const setProgressWidthVar = () => {
+                document.documentElement.style.setProperty('--progress-width', `${progressBar.offsetWidth}px`);
+            };
+            window.addEventListener('resize', setProgressWidthVar);
+
+            // Color Easing for bottom bar
+            const hexToRgb = (hex) => {
+                const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+                return result ? { r: parseInt(result[1], 16), g: parseInt(result[2], 16), b: parseInt(result[3], 16) } : null;
+            };
+
+            const interpolateColor = (color1, color2, factor) => {
+                const c1 = hexToRgb(color1);
+                const c2 = hexToRgb(color2);
+                if (!c1 || !c2) return color1;
+                const r = Math.round(c1.r + factor * (c2.r - c1.r));
+                const g = Math.round(c1.g + factor * (c2.g - c1.g));
+                const b = Math.round(c1.b + factor * (c2.b - c1.b));
+                return `rgb(${r},${g},${b})`;
+            };
+
+            // Easing function for realistic storage reduction
+            const easeInOutCubic = (x) => {
+                return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+            };
+
+            // Update Multi-category Bar
+            const renderStorageBar = (animProgress = 0) => {
+                let totalUsed = 0;
+                
+                storageCategories.forEach(cat => {
+                    const currentVal = cat.start + (cat.end - cat.start) * animProgress;
+                    totalUsed += currentVal;
+                    
+                    const widthPercent = (currentVal / TOTAL_STORAGE) * 100;
+                    document.getElementById(`seg-${cat.id}`).style.width = `${widthPercent}%`;
+                    document.getElementById(`val-${cat.id}`).textContent = `${currentVal.toFixed(1)} GB`;
+                });
+
+                const freeSpace = TOTAL_STORAGE - totalUsed;
+                document.getElementById('totalFreeText').textContent = `${freeSpace.toFixed(1)} GB`;
+            };
+
+            // Update Junk Progress Bar
+            const updateJunkProgressBar = (percent) => {
+                const p = Math.max(0, Math.min(100, percent));
+                progressBarFill.style.width = `${p}%`;
+                progressLabel.textContent = `Junk: ${Math.round(p)}`;
+                progressBar.setAttribute('aria-valuenow', Math.round(p));
+
+                let color;
+                if (p > 60) color = '#ff3366'; // Red
+                else if (p > 30) color = interpolateColor('#ff9933', '#ff3366', (p - 30) / 30);
+                else color = interpolateColor('#00e676', '#ff9933', p / 30);
+                
+                progressBarFill.style.backgroundColor = color;
+                progressBarFill.style.setProperty('--glow-color', color);
+            };
+
+            const spawnParticle = (barFillRect, trashTarget) => {
+                if (particles.length >= MAX_PARTICLES || barFillRect.width <= 0) return;
+
+                const el = document.createElement('div');
+                el.classList.add('particle');
+                el.textContent = EMOJIS[Math.floor(Math.random() * EMOJIS.length)];
+
+                const spawnX = barFillRect.left + Math.random() * barFillRect.width;
+                const spawnY = barFillRect.top;
+                const dx = trashTarget.x - spawnX;
+                const flightDurationFrames = 60 + Math.random() * 20;
+
+                const particle = {
+                    el, x: spawnX, y: spawnY,
+                    vx: dx / flightDurationFrames,
+                    vy: -5 - Math.random() * 4,
+                    rotation: Math.random() * 360,
+                    rotationSpeed: (Math.random() - 0.5) * 15
+                };
+                
+                el.style.transform = `translate(${particle.x}px, ${particle.y}px) rotate(${particle.rotation}deg)`;
+                particleContainer.appendChild(el);
+                particles.push(particle);
+            };
+
+            const physicsLoop = (timestamp) => {
+                if (!lastSpawnTime) lastSpawnTime = timestamp;
+                const elapsed = timestamp - lastSpawnTime;
+                
+                const barFillRect = progressBarFill.getBoundingClientRect();
+                const trashRect = trashCanIcon.getBoundingClientRect();
+                
+                const trashTarget = {
+                    x: trashRect.left + trashRect.width / 2,
+                    y: trashRect.top + trashRect.height * 0.15
+                };
+
+                if (elapsed > PARTICLE_SPAWN_RATE) {
+                    lastSpawnTime = timestamp;
+                    spawnParticle(barFillRect, trashTarget);
+                }
+
+                const trashHitbox = {
+                    top: trashRect.top + trashRect.height * 0.1,
+                    bottom: trashRect.top + trashRect.height * 0.5,
+                    left: trashRect.left + trashRect.width * 0.2,
+                    right: trashRect.right - trashRect.width * 0.2
+                };
+
+                for (let i = particles.length - 1; i >= 0; i--) {
+                    const p = particles[i];
+                    p.vy += GRAVITY; p.x += p.vx; p.y += p.vy; p.rotation += p.rotationSpeed;
+                    p.el.style.transform = `translate(${p.x}px, ${p.y}px) rotate(${p.rotation}deg)`;
+
+                    const inTrash = p.y > trashHitbox.top && p.y < trashHitbox.bottom && p.x > trashHitbox.left && p.x < trashHitbox.right;
+
+                    if (inTrash) {
+                        trashCanIcon.classList.add('bounce');
+                        setTimeout(() => trashCanIcon.classList.remove('bounce'), 200);
+                        p.el.style.opacity = '0';
+                        p.el.style.transform += ' scale(0.3)';
+                        particles.splice(i, 1);
+                        setTimeout(() => p.el.remove(), 250);
+                    } else if (p.y > window.innerHeight) {
+                        particles.splice(i, 1);
+                        p.el.remove();
+                    }
+                }
+                physicsAnimationId = requestAnimationFrame(physicsLoop);
+            };
+
+            const startCleaning = () => {
+                isCleaning = true;
+                isComplete = false;
+                lastSpawnTime = 0;
+                
+                cleanButton.disabled = true;
+                cleanButton.textContent = 'Cleaning...';
+                
+                progressBarFill.classList.remove('idle');
+                trashCanIcon.classList.remove('hover-active');
+
+                broom.style.opacity = '1';
+                broom.classList.add('sweeping');
+                physicsAnimationId = requestAnimationFrame(physicsLoop);
+                
+                let startTime = null;
+                const animateProgress = (timestamp) => {
+                    if (!startTime) startTime = timestamp;
+                    const elapsed = timestamp - startTime;
+                    const linearProgress = Math.min(elapsed / CLEAN_DURATION, 1);
+                    const easedProgress = easeInOutCubic(linearProgress);
+                    
+                    // Update main junk bar (goes 100 to 0)
+                    updateJunkProgressBar(100 * (1 - linearProgress));
+                    
+                    // Update iPhone storage categories (start to end)
+                    renderStorageBar(easedProgress);
+
+                    if (linearProgress < 1) {
+                        progressAnimationId = requestAnimationFrame(animateProgress);
+                    } else {
+                        finishCleaning();
+                    }
+                };
+                progressAnimationId = requestAnimationFrame(animateProgress);
+            };
+            
+            const finishCleaning = () => {
+                isCleaning = false;
+                isComplete = true;
+
+                updateJunkProgressBar(0);
+                renderStorageBar(1); // Ensure final state is set exactly
+                
+                cancelAnimationFrame(progressAnimationId);
+                cancelAnimationFrame(physicsAnimationId);
+                
+                broom.style.opacity = '0';
+                broom.classList.remove('sweeping');
+                
+                particles.forEach(p => p.el.remove());
+                particles = [];
+
+                iconContainer.classList.add('flipped');
+                
+                setTimeout(() => {
+                    cleanButton.disabled = false;
+                    cleanButton.textContent = 'Again';
+                }, 800);
+            };
+
+            const resetState = () => {
+                isComplete = false;
+                isCleaning = false;
+
+                cancelAnimationFrame(progressAnimationId);
+                cancelAnimationFrame(physicsAnimationId);
+                
+                progressBarFill.classList.add('idle');
+                trashCanIcon.classList.add('hover-active');
+
+                updateJunkProgressBar(100);
+                renderStorageBar(0); // Reset categories to initial state
+
+                iconContainer.classList.remove('flipped');
+                broom.style.opacity = '0';
+                broom.classList.remove('sweeping');
+                
+                cleanButton.disabled = false;
+                cleanButton.textContent = 'Clean Junk';
+                
+                particles.forEach(p => p.el.remove());
+                particles = [];
+            };
+
+            cleanButton.addEventListener('click', () => {
+                if (isCleaning) return;
+                if (isComplete) resetState();
+                else startCleaning();
+            });
+
+            // Initialize
+            setProgressWidthVar();
+            resetState();
+        });
+    </script>
+</body>
+</html>
